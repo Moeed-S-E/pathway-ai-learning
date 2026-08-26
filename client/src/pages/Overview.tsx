@@ -80,7 +80,7 @@ export function Overview() {
               <CardContent className="space-y-6">
                 <div className="space-y-3">
                   <label className="text-sm font-bold text-zinc-800 flex flex-col gap-1.5">
-                    Learning target
+                    Learning target *
                     <Input
                       value={target}
                       onChange={(event) => setTarget(event.target.value)}
@@ -91,7 +91,7 @@ export function Overview() {
                 </div>
 
                 <div className="space-y-3">
-                  <label className="text-sm font-bold text-zinc-800">Documentation sources</label>
+                  <label className="text-sm font-bold text-zinc-800">Documentation sources *</label>
                   <div className="flex flex-col gap-2">
                     {sources.length === 0 && (
                       <p className="text-sm text-zinc-500 italic">No sources added yet.</p>
@@ -170,8 +170,8 @@ export function Overview() {
                     key={option.value}
                     onClick={() => setTimeline(option.value)}
                     className={`flex items-center gap-4 p-4 rounded-xl border text-left transition-all ${timeline === option.value
-                        ? "border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500 shadow-sm"
-                        : "border-zinc-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/50"
+                      ? "border-emerald-500 bg-emerald-50 ring-1 ring-emerald-500 shadow-sm"
+                      : "border-zinc-200 bg-white hover:border-emerald-300 hover:bg-emerald-50/50"
                       }`}
                   >
                     <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full border ${timeline === option.value ? "border-emerald-600 border-[5px]" : "border-zinc-300"

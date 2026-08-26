@@ -62,18 +62,31 @@ export function WorkspaceProvider({ children }: { children: ReactNode }) {
   }, [notice, error]);
 
   useEffect(() => {
-    api<{ workspace: Workspace | null }>("/api/workspace")
-      .then(({ workspace: saved }) => {
-        setWorkspace(saved);
-        if (saved) {
-          setTarget(saved.sourceSet.learningTarget);
-          setSources(saved.sourceSet.sources);
-          setTimeline(saved.sourceSet.timeline);
-          setNotice(saved.roadmap ? "Restored your latest roadmap, tasks, and chat history." : "Your source context is saved. Generate a roadmap when ready.");
-        }
-      })
-      .catch((reason) => setError(reason instanceof Error ? reason.message : "Unable to load workspace."))
-      .finally(() => setLoading(false));
+    let retries = 3;
+    const fetchWorkspace = () => {
+      api<{ workspace: Workspace | null }>("/api/workspace")
+        .then(({ workspace: saved }) => {
+          setWorkspace(saved);
+          if (saved) {
+            setTarget(saved.sourceSet.learningTarget);
+            setSources(saved.sourceSet.sources);
+            setTimeline(saved.sourceSet.timeline);
+            setNotice(saved.roadmap ? "Restored your latest roadmap, tasks, and chat history." : "Your source context is saved. Generate a roadmap when ready.");
+          }
+          setLoading(false);
+        })
+        .catch((reason) => {
+          if (retries > 0) {
+            retries--;
+            setTimeout(fetchWorkspace, 1500); // Wait 1.5s for backend to wake up
+          } else {
+            setError(reason instanceof Error ? reason.message : "Unable to load workspace.");
+            setLoading(false);
+          }
+        });
+    };
+
+    fetchWorkspace();
   }, []);
 
   const roadmap = workspace?.roadmap?.data ?? null;

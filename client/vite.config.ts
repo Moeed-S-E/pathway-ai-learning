@@ -12,5 +12,18 @@ export default defineConfig({
       "@": path.resolve(__dirname, "./src"),
     },
   },
-  server: apiProxy ? { proxy: { "/api": apiProxy } } : {},
+  server: apiProxy ? {
+    proxy: {
+      "/api": {
+        target: apiProxy,
+        changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on("error", (err: any) => {
+            if (err.code === "ECONNREFUSED") return; // Silence harmless startup race condition errors
+            console.log("proxy error", err);
+          });
+        }
+      }
+    }
+  } : {},
 });

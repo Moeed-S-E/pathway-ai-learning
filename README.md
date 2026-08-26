@@ -33,6 +33,29 @@
 - **🎨 Beautiful UI**: Crafted with React, Tailwind CSS, and Shadcn UI, featuring silky-smooth scroll-reveal animations and a pristine light mode experience.
 - **⚡ Independent Workspaces**: Fully separated frontend (Vite) and backend (Express) for easy deployment and scaling.
 
+## 📸 Gallery
+
+<details>
+<summary>Click to view screenshots of Pathway</summary>
+
+<p align="center">
+  <img src="docs/1.png" width="48%" />
+  <img src="docs/2.png" width="48%" />
+  <img src="docs/3.png" width="48%" />
+  <img src="docs/4.png" width="48%" />
+  <img src="docs/5.png" width="48%" />
+  <img src="docs/6.png" width="48%" />
+  <img src="docs/7.png" width="48%" />
+  <img src="docs/8.png" width="48%" />
+  <img src="docs/9.png" width="48%" />
+  <img src="docs/10.png" width="48%" />
+  <img src="docs/11.png" width="48%" />
+  <img src="docs/12.png" width="48%" />
+  <img src="docs/13.png" width="48%" />
+</p>
+
+</details>
+
 ## 🛠️ Tech Stack
 
 ### Client

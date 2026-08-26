@@ -15,7 +15,8 @@ export async function answerChat(request: Request, response: Response) {
     const roadmap = await Roadmap.findOne({ sourceSetId: sourceSet._id }).sort({ createdAt: -1 }).lean() as any;
     if (!roadmap?.data?.summary) return response.status(400).json({ error: "Generate a roadmap before starting grounded chat." });
     const retrieval = await invokeN8n(process.env.N8N_RETRIEVAL_WEBHOOK_URL, { sourceSetId: input.sourceSetId, question: input.message, sources: sourceSet.sources, roadmapSummary: String(roadmap.data.summary) }, "Retrieval");
-    const context = getContext(retrieval); if (!context) throw new Error("The n8n retrieval response must include a non-empty context field.");
+    const rawContext = getContext(retrieval); if (!rawContext) throw new Error("The n8n retrieval response must include a non-empty context field.");
+    const context = rawContext.slice(0, 12000) + (rawContext.length > 12000 ? "\n\n...[Context truncated due to LLM size limits]" : "");
     const history = await ChatMessage.find({ sourceSetId: sourceSet._id }).sort({ createdAt: -1 }).limit(8).lean() as any[];
     const conversation = [...history.reverse().map((item) => ({ role: item.role as "user" | "assistant", content: item.content })), { role: "user" as const, content: input.message }];
     await ChatMessage.create({ sourceSetId: sourceSet._id, role: "user", content: input.message });

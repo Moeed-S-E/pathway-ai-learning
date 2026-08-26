@@ -7,10 +7,10 @@ import { ChatWidget } from "../components/ChatWidget";
 
 export function Planner() {
   const { workspace, roadmap, days, day, dayIndex, setDayIndex, tasks, toggleTask, progress, completed } = useWorkspace();
-  
+
   const initialWeek = Math.floor(dayIndex / 7);
   const [weekIndex, setWeekIndex] = useState(initialWeek);
-  
+
   const totalWeeks = Math.ceil(days.length / 7);
   const visibleDays = days.slice(weekIndex * 7, (weekIndex + 1) * 7);
 
@@ -39,9 +39,11 @@ export function Planner() {
               <div className="space-y-1">
                 <div className="flex items-center gap-1.5 text-xs font-semibold text-emerald-600 uppercase tracking-widest mb-2">
                   <ListChecks size={14} />
-                  <span>Daily planner</span>
+                  <span>Study planner</span>
                 </div>
-                <CardTitle className="text-2xl font-bold text-zinc-900">{day?.day || "Study plan"}</CardTitle>
+                <CardTitle className="text-2xl font-bold text-zinc-900">
+                  {String(day?.day).match(/^(day|week|month|phase)/i) ? day?.day : (day?.day ? `Phase ${day.day}` : "Study plan")}
+                </CardTitle>
                 <CardDescription className="text-zinc-500 font-medium">{day?.theme}</CardDescription>
               </div>
               <div className="bg-emerald-50 text-emerald-700 text-xs font-bold px-3 py-1 rounded-full border border-emerald-200 whitespace-nowrap">
@@ -50,41 +52,41 @@ export function Planner() {
             </div>
           </CardHeader>
           <CardContent className="p-0">
-            {/* Days Pagination */}
-            <div className="border-y border-zinc-100 bg-zinc-50/50 px-6 py-3 flex items-center justify-between gap-4">
-              <button 
+            {/* Pagination */}
+            <div className="border-y border-zinc-100 bg-zinc-50/50 px-6 py-3 flex items-center justify-between gap-4 overflow-x-auto">
+              <button
                 onClick={() => setWeekIndex(Math.max(0, weekIndex - 1))}
                 disabled={weekIndex === 0}
-                className="p-1.5 rounded-md hover:bg-zinc-200 text-zinc-600 disabled:opacity-30 transition-colors"
-                aria-label="Previous Week"
+                className="p-1.5 rounded-md hover:bg-zinc-200 text-zinc-600 disabled:opacity-30 transition-colors shrink-0"
+                aria-label="Previous Page"
               >
                 <ChevronLeft size={18} />
               </button>
-              
+
               <div className="flex gap-2 justify-center flex-1">
                 {visibleDays.map((item, localIndex) => {
                   const globalIndex = weekIndex * 7 + localIndex;
+                  const label = String(item.day).match(/^(day|week|month|phase)/i) ? item.day : `Phase ${item.day}`;
                   return (
                     <button
                       key={`${item.day}-${globalIndex}`}
-                      className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors ${
-                        dayIndex === globalIndex 
-                        ? "bg-emerald-700 text-white shadow-sm" 
+                      className={`px-4 py-2 text-xs font-bold rounded-lg transition-colors whitespace-nowrap ${dayIndex === globalIndex
+                        ? "bg-emerald-700 text-white shadow-sm"
                         : "bg-white text-zinc-600 border border-zinc-200 hover:bg-emerald-50 hover:border-emerald-200 hover:text-emerald-700"
-                      }`}
+                        }`}
                       onClick={() => setDayIndex(globalIndex)}
                     >
-                      Day {item.day}
+                      {label}
                     </button>
                   );
                 })}
               </div>
 
-              <button 
+              <button
                 onClick={() => setWeekIndex(Math.min(totalWeeks - 1, weekIndex + 1))}
                 disabled={weekIndex === totalWeeks - 1 || totalWeeks === 0}
-                className="p-1.5 rounded-md hover:bg-zinc-200 text-zinc-600 disabled:opacity-30 transition-colors"
-                aria-label="Next Week"
+                className="p-1.5 rounded-md hover:bg-zinc-200 text-zinc-600 disabled:opacity-30 transition-colors shrink-0"
+                aria-label="Next Page"
               >
                 <ChevronRight size={18} />
               </button>
@@ -93,17 +95,16 @@ export function Planner() {
             {/* Task List */}
             <div className="px-6 py-4 flex flex-col">
               {tasks.map((task, index) => (
-                <div 
-                  key={task.id} 
+                <div
+                  key={task.id}
                   className={`flex gap-4 py-5 group cursor-pointer transition-colors hover:bg-zinc-50/50 px-2 rounded-xl ${index !== tasks.length - 1 ? 'border-b border-zinc-100' : ''}`}
                   onClick={() => toggleTask(task)}
                 >
                   <button
-                    className={`mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all duration-200 group-hover:scale-110 ${
-                      task.complete 
-                      ? "bg-emerald-600 border-emerald-600 text-white" 
+                    className={`mt-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all duration-200 group-hover:scale-110 ${task.complete
+                      ? "bg-emerald-600 border-emerald-600 text-white"
                       : "bg-zinc-50 border-zinc-300 text-zinc-300 group-hover:border-emerald-400 group-hover:bg-emerald-50"
-                    }`}
+                      }`}
                     onClick={(e) => { e.stopPropagation(); toggleTask(task); }}
                     aria-label={`Mark ${task.title} ${task.complete ? "incomplete" : "complete"}`}
                   >
@@ -117,9 +118,8 @@ export function Planner() {
                       <span className="w-1 h-1 rounded-full bg-zinc-300"></span>
                       <span className="truncate max-w-[150px] text-emerald-600" title={task.source}>{task.source}</span>
                     </div>
-                    <h3 className={`text-[15px] font-bold mt-1 transition-colors ${
-                      task.complete ? "text-zinc-400 line-through decoration-emerald-500 decoration-2" : "text-zinc-900"
-                    }`}>
+                    <h3 className={`text-[15px] font-bold mt-1 transition-colors ${task.complete ? "text-zinc-400 line-through decoration-emerald-500 decoration-2" : "text-zinc-900"
+                      }`}>
                       {task.title}
                     </h3>
                     <p className="text-sm text-zinc-600 leading-relaxed mt-1">
@@ -150,15 +150,18 @@ export function Planner() {
                 <span className="text-white font-bold">{completed}</span> of {workspace?.tasks.length || 0} study blocks complete.
               </p>
             </div>
-            
-            <Progress value={progress} className="h-2.5 bg-zinc-800 [&>div]:bg-emerald-500" />
-            
+
+            <Progress 
+              value={progress} 
+              className="h-2.5 [&_[data-slot=progress-track]]:bg-white [&_[data-slot=progress-indicator]]:bg-emerald-500" 
+            />
+
             <p className="text-xs text-zinc-500 bg-zinc-800/50 p-3 rounded-lg border border-zinc-800">
               Your progress is automatically saved to the cloud.
             </p>
           </CardContent>
         </Card>
-        
+
         <div className="flex-1 min-h-[500px]">
           <ChatWidget />
         </div>
