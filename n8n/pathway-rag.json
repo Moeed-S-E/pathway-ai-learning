@@ -1,0 +1,440 @@
+{
+  "name": "Pathway RAG",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pathway-ingest",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ingest-webhook",
+      "name": "Ingest Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || {};\nif (!body.sourceSetId || !Array.isArray(body.sources) || !body.sources.length) throw new Error('sourceSetId and at least one source URL are required');\nreturn body.sources.map((source) => ({ json: { source, sourceSetId: body.sourceSetId, learningTarget: body.learningTarget || '', timeline: body.timeline || '' } }));"
+      },
+      "id": "normalize-sources",
+      "name": "Normalize Sources",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "url": "={{ $json.source }}",
+        "options": {
+          "response": {
+            "response": {
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "id": "fetch-docs",
+      "name": "Fetch Documentation",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const sourceRows = $('Normalize Sources').all();\nlet pointIndex = 0;\nreturn $input.all().flatMap((item, sourceIndex) => {\n  const source = sourceRows[sourceIndex]?.json;\n  const html = String(item.json.body ?? item.json.data ?? item.json ?? '');\n  const text = html.replace(/<script[\\s\\S]*?<\\/script>/gi, ' ').replace(/<style[\\s\\S]*?<\\/style>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/\\s+/g, ' ').trim();\n  const chunks = [];\n  for (let start = 0; start < text.length; start += 3200) {\n    const chunk = text.slice(start, start + 3600).trim();\n    if (chunk.length > 120) chunks.push({ json: { ...source, chunk, pointId: Date.now() * 1000 + pointIndex++ } });\n  }\n  return chunks;\n});"
+      },
+      "id": "chunk-docs",
+      "name": "Extract and Chunk Documents",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PATHWAY_EMBEDDING_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PATHWAY_EMBEDDING_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.PATHWAY_EMBEDDING_MODEL, input: $json.chunk }) }}",
+        "options": {}
+      },
+      "id": "embed-chunks",
+      "name": "Create Chunk Embeddings",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const sourceChunks = $('Extract and Chunk Documents').all();\nreturn $input.all().map((item, index) => ({ json: { ...sourceChunks[index].json, embedding: item.json.data?.[0]?.embedding } })).filter((item) => Array.isArray(item.json.embedding));"
+      },
+      "id": "prepare-points",
+      "name": "Prepare Vector Points",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "={{ $env.PATHWAY_QDRANT_URL + '/collections/' + $env.PATHWAY_QDRANT_COLLECTION + '/points?wait=true' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api-key",
+              "value": "={{ $env.PATHWAY_QDRANT_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ points: [{ id: $json.pointId, vector: $json.embedding, payload: { sourceSetId: $json.sourceSetId, source: $json.source, text: $json.chunk } }] }) }}",
+        "options": {}
+      },
+      "id": "upsert-points",
+      "name": "Upsert Qdrant Point",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { sourceSetId: $('Ingest Webhook').first().json.body.sourceSetId, chunkCount: $('Extract and Chunk Documents').all().length, context: $('Extract and Chunk Documents').all().slice(0, 8).map(item => '[Source: ' + item.json.source + ']\\n' + item.json.chunk).join('\\n\\n') } }}",
+        "options": {}
+      },
+      "id": "respond-ingest",
+      "name": "Respond to Ingest",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "pathway-retrieve",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "retrieve-webhook",
+      "name": "Retrieve Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || {};\nif (!body.sourceSetId || !body.question) throw new Error('sourceSetId and question are required');\nreturn [{ json: { sourceSetId: body.sourceSetId, question: body.question, sources: body.sources || [], roadmapSummary: body.roadmapSummary || '' } }];"
+      },
+      "id": "validate-query",
+      "name": "Validate Retrieval Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PATHWAY_EMBEDDING_URL }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $env.PATHWAY_EMBEDDING_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: $env.PATHWAY_EMBEDDING_MODEL, input: $json.question }) }}",
+        "options": {}
+      },
+      "id": "embed-query",
+      "name": "Create Query Embedding",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const query = $('Validate Retrieval Query').first().json;\nconst vector = $input.first().json.data?.[0]?.embedding;\nif (!Array.isArray(vector)) throw new Error('Embedding provider did not return data[0].embedding');\nreturn [{ json: { ...query, vector } }];"
+      },
+      "id": "build-query",
+      "name": "Build Filtered Query",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $env.PATHWAY_QDRANT_URL + '/collections/' + $env.PATHWAY_QDRANT_COLLECTION + '/points/query' }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "api-key",
+              "value": "={{ $env.PATHWAY_QDRANT_API_KEY }}"
+            },
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: $json.vector, filter: { must: [{ key: 'sourceSetId', match: { value: $json.sourceSetId } }] }, limit: 6, with_payload: true }) }}",
+        "options": {}
+      },
+      "id": "query-qdrant",
+      "name": "Query Qdrant",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const points = $input.first().json.result?.points || [];\nconst context = points.map((point) => '[Source: ' + (point.payload?.source || 'unknown') + ']\\n' + (point.payload?.text || '')).filter(Boolean).join('\\n\\n');\nreturn [{ json: { context } }];"
+      },
+      "id": "format-context",
+      "name": "Format Grounded Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        540
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { context: $json.context } }}",
+        "options": {}
+      },
+      "id": "respond-retrieve",
+      "name": "Respond to Retrieve",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        540
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Ingest Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalize Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Sources": {
+      "main": [
+        [
+          {
+            "node": "Fetch Documentation",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch Documentation": {
+      "main": [
+        [
+          {
+            "node": "Extract and Chunk Documents",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract and Chunk Documents": {
+      "main": [
+        [
+          {
+            "node": "Create Chunk Embeddings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Chunk Embeddings": {
+      "main": [
+        [
+          {
+            "node": "Prepare Vector Points",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Vector Points": {
+      "main": [
+        [
+          {
+            "node": "Upsert Qdrant Point",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Qdrant Point": {
+      "main": [
+        [
+          {
+            "node": "Respond to Ingest",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Retrieve Webhook": {
+      "main": [
+        [
+          {
+            "node": "Validate Retrieval Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Retrieval Query": {
+      "main": [
+        [
+          {
+            "node": "Create Query Embedding",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Query Embedding": {
+      "main": [
+        [
+          {
+            "node": "Build Filtered Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Filtered Query": {
+      "main": [
+        [
+          {
+            "node": "Query Qdrant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Query Qdrant": {
+      "main": [
+        [
+          {
+            "node": "Format Grounded Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Grounded Context": {
+      "main": [
+        [
+          {
+            "node": "Respond to Retrieve",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "1"
+}

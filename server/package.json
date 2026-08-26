@@ -1,0 +1,36 @@
+{
+  "name": "@pathway/server",
+  "version": "4.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "NODE_ENV=development nodemon --watch src --ext ts --exec \"tsx src/server.ts\"",
+    "dev:full": "NODE_ENV=development nodemon --watch src --ext ts --exec \"tsx src/server.ts\"",
+    "build": "esbuild src/server.ts --platform=node --packages=external --bundle --format=esm --outdir=dist",
+    "start": "NODE_ENV=production node dist/server.js",
+    "check": "tsc --noEmit",
+    "test": "vitest run --config vitest.config.ts",
+    "lint": "eslint src --ext ts --report-unused-disable-directives --max-warnings 0"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.2",
+    "express": "^4.21.2",
+    "mongoose": "^8.19.1",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.1",
+    "@types/node": "^24.7.0",
+    "@typescript-eslint/eslint-plugin": "^7.1.0",
+    "@typescript-eslint/parser": "^7.1.0",
+    "esbuild": "^0.25.0",
+    "eslint": "^8.57.0",
+    "nodemon": "^3.1.14",
+    "tsx": "^4.19.1",
+    "typescript": "^5.9.3",
+    "vite": "^7.1.7",
+    "vitest": "^2.1.4"
+  }
+}
