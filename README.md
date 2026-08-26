@@ -1,83 +1,130 @@
-# Pathway — Conventional MERN RAG Learning Roadmaps
+<div align="center">
+  <br />
+  <h1>🧭 Pathway</h1>
+  <p>
+    <strong>Turn what you want to learn into a path you can actually follow.</strong>
+  </p>
+  <p>
+    <a href="#features">Features</a> •
+    <a href="#tech-stack">Tech Stack</a> •
+    <a href="#getting-started">Getting Started</a> •
+    <a href="#architecture">Architecture</a>
+  </p>
+  <br />
+  
+  ![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)
+  ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
+  ![Express.js](https://img.shields.io/badge/Express.js-000000?style=for-the-badge&logo=express&logoColor=white)
+  ![MongoDB](https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white)
+  ![License](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)
+</div>
 
-Pathway is structured as a standard **MERN workspace**. The React/Vite frontend and Express/Mongoose backend are independent applications under `client/` and `server/`; the repository root only coordinates workspace commands, documentation, and n8n workflow exports. The product begins with **zero dummy learning data**.
+---
 
-## Repository Layout
+**Pathway** is a modern learning workspace built on the MERN stack. It gathers your scattered source material (docs, videos, links), uses Retrieval-Augmented Generation (RAG) to shape it into a concrete study roadmap, and keeps the next useful action in view. 
 
-```text
-pathway-mern-workspace/
-├── client/                         # Independent React + Vite application
-│   ├── src/
-│   │   ├── services/pathwayApi.ts   # Browser API client
-│   │   ├── types/pathway.ts         # Shared client domain types
-│   │   ├── App.tsx                  # Learning workspace page
-│   │   └── main.tsx                 # React entry point
-│   ├── package.json
-│   └── vite.config.ts
-├── server/                         # Independent Express + MongoDB application
-│   ├── src/
-│   │   ├── config/                  # Database configuration
-│   │   ├── controllers/             # HTTP request handlers
-│   │   ├── middleware/              # Error and route middleware
-│   │   ├── models/                  # Mongoose schemas
-│   │   ├── routes/                  # Express route modules
-│   │   ├── services/                # Groq and n8n clients
-│   │   ├── utils/                   # Validation contracts
-│   │   ├── app.ts                   # Express application composition
-│   │   └── server.ts                # HTTP server entry point
-│   ├── tests/                       # Server tests
-│   └── package.json
-├── n8n/                             # Importable n8n workflow JSON
-├── docs/                            # Local setup and workflow guides
-├── package.json                     # Workspace command coordinator
-└── pnpm-workspace.yaml
+> *Less "where do I start?" More "I know what's next."*
+
+## ✨ Features
+
+- **📚 Bring your own context**: Drop in links and notes. Pathway grounds your roadmap purely in the materials you provide.
+- **🗺️ Auto-Generated Roadmaps**: Turns a disorganized pile of links into a timeline with milestones, daily study blocks, and actionable tasks.
+- **💬 Grounded Chat**: Ask questions directly to your study material without the distraction of new tabs.
+- **🎨 Beautiful UI**: Crafted with React, Tailwind CSS, and Shadcn UI, featuring silky-smooth scroll-reveal animations and a pristine light mode experience.
+- **⚡ Independent Workspaces**: Fully separated frontend (Vite) and backend (Express) for easy deployment and scaling.
+
+## 🛠️ Tech Stack
+
+### Client
+- **React 18** (via Vite)
+- **Tailwind CSS** + **Shadcn UI** for styling
+- **Lucide React** for beautiful iconography
+- **React Router** for seamless navigation
+
+### Server
+- **Express.js** + **TypeScript**
+- **MongoDB** + **Mongoose** (Persists source sets, roadmaps, and chat history)
+- **Groq API** (Powers the rapid roadmap generation and chat)
+- **n8n** (Handles URL fetching, chunking, embedding, and vector retrieval)
+
+## 🚀 Getting Started
+
+Follow these steps to get your local development environment up and running.
+
+### 1. Prerequisites
+Ensure you have **Node.js** (v18+) and **pnpm** installed. You will also need a running instance of **MongoDB** and an API key from **Groq**.
+
+### 2. Install Dependencies
+Install everything once from the repository root:
+```bash
+# Clone the repository
+git clone https://github.com/your-username/pathway.git
+cd pathway
+
+# Install workspace dependencies
+pnpm install
 ```
 
-The detailed module reference is in [`docs/PROJECT_STRUCTURE.md`](docs/PROJECT_STRUCTURE.md).
-
-## Local Development
-
-Install dependencies once from the repository root, copy the local configuration template, then run the combined development command.
-
+### 3. Configuration
+Copy the local configuration template and fill in your private keys.
 ```bash
-pnpm install
 cp docs/pathway.env.template .env
+```
+Update the `.env` file with your `MONGODB_URI`, `GROQ_API_KEY`, and webhook endpoints. **Never commit this file.**
+
+### 4. Start Development Servers
+Run the combined development command to boot both the Express API and the Vite React frontend simultaneously:
+```bash
 pnpm dev
 ```
+The React frontend will be available at `http://localhost:5173` (or 5174).
 
-`pnpm dev` runs the Express server and mounts the Vite React client for local preview. You can work on either application independently with the following commands.
+---
 
-| Command | Responsibility |
+## 🏗️ Architecture
+
+Pathway operates as a unified workspace containing two independent applications:
+
+```text
+pathway/
+├── client/                      # 🎨 React + Vite Frontend
+│   ├── src/
+│   │   ├── components/          # Reusable UI (Shadcn + Tailwind)
+│   │   ├── pages/               # Landing, Overview, Roadmap, Chat
+│   │   ├── context/             # Global Workspace State
+│   │   └── services/            # API client bridging
+│   └── package.json
+│
+├── server/                      # ⚙️ Express + MongoDB Backend
+│   ├── src/
+│   │   ├── controllers/         # Core business logic
+│   │   ├── models/              # Database schemas (Mongoose)
+│   │   ├── routes/              # API endpoints
+│   │   └── services/            # External integrations (Groq, n8n)
+│   └── package.json
+│
+├── n8n/                         # 🤖 Vector pipelines & workflows
+└── pnpm-workspace.yaml          # Monorepo coordinator
+```
+
+### n8n Backend
+Pathway uses n8n for vector ingestion and retrieval. The workflow export is available at [`n8n/pathway-rag.json`](n8n/pathway-rag.json). Simply import this into your n8n instance and configure the webhooks defined in your `.env`.
+
+---
+
+## 💻 Workspace Commands
+
+If you prefer to run services independently, you can use the following commands from the root directory:
+
+| Command | Action |
 |---|---|
-| `pnpm dev:client` | Runs the React/Vite frontend independently. |
-| `pnpm dev:server` | Runs the Express/Mongoose API independently. |
-| `pnpm check` | Runs TypeScript checks in both applications. |
-| `pnpm test` | Runs backend validation tests. |
-| `pnpm build` | Builds `client/dist` and `server/dist` independently. |
-| `pnpm start` | Starts the built Express server, which serves `client/dist`. |
+| `pnpm dev:client` | Runs only the React/Vite frontend. |
+| `pnpm dev:server` | Runs only the Express API. |
+| `pnpm check` | Runs TypeScript checks across both apps. |
+| `pnpm build` | Builds `client/dist` and `server/dist`. |
 
-## Configuration
+---
 
-Copy [`docs/pathway.env.template`](docs/pathway.env.template) to a private root `.env` file. Do not commit real connection strings or API keys.
+## 📜 License
 
-| Variable | Server responsibility |
-|---|---|
-| `MONGODB_URI` | Persists source sets, roadmaps, study tasks, and chat messages. |
-| `GROQ_API_KEY` | Generates structured roadmaps and grounded chat responses. |
-| `N8N_INGEST_WEBHOOK_URL` | Sends source URLs to the n8n ingestion branch. |
-| `N8N_RETRIEVAL_WEBHOOK_URL` | Requests source-set-filtered context at chat time. |
-| `N8N_WEBHOOK_AUTH_HEADER` / `N8N_WEBHOOK_AUTH_TOKEN` | Optional header authentication for both webhook routes. |
-
-## n8n Backend
-
-Import the single backend export at [`n8n/pathway-mern-backend.json`](n8n/pathway-mern-backend.json). It contains two Webhook trigger branches: `pathway-ingest` for fetch/chunk/embed/Qdrant upsert and `pathway-retrieve` for source-set-filtered query retrieval. The import and environment setup guide is [`docs/N8N_UNIFIED_BACKEND.md`](docs/N8N_UNIFIED_BACKEND.md).
-
-## Express API
-
-| Endpoint | Controller layer | Function |
-|---|---|---|
-| `GET /api/workspace` | `workspace.controller.ts` | Loads the latest persisted workspace or a stable empty state. |
-| `POST /api/ingest` | `ingestion.controller.ts` | Validates URLs, persists a source set, then invokes n8n ingestion. |
-| `POST /api/roadmap` | `roadmap.controller.ts` | Uses ingested context with Groq and creates real study tasks. |
-| `POST /api/chat` | `chat.controller.ts` | Retrieves relevant source context through n8n and calls Groq. |
-| `PATCH /api/tasks/:taskId` | `task.controller.ts` | Persists task completion. |
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
